@@ -1,0 +1,52 @@
+name: nearbite_app
+description: A food ordering app for NearBite
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ">=3.0.0 <4.0.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  flutter_stripe: ^10.0.0
+
+  # State management
+  provider: ^6.0.5
+
+  # Icons
+  cupertino_icons: ^1.0.6
+
+  # Firebase
+  firebase_core: ^2.30.0
+  firebase_auth: ^4.19.0
+  cloud_firestore: ^4.17.5
+  firebase_messaging: ^14.9.4
+
+  # Notifications
+  flutter_local_notifications: ^17.0.0
+
+  # Google Map
+  google_maps_flutter: ^2.6.0
+
+  # Location
+  geolocator: ^11.0.0
+
+  # HTTP
+  http: ^1.2.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+  flutter_launcher_icons: ^0.13.1
+
+flutter_icons:
+  android: true
+  ios: true
+  image_path: "assets/icon/food_app.png"
+
+flutter:
+  uses-material-design: true

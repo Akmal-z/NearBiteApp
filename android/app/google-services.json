@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "673242761940",
+    "project_id": "nearbite-8f720",
+    "storage_bucket": "nearbite-8f720.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:673242761940:android:82e9ece1f3d22b7d528941",
+        "android_client_info": {
+          "package_name": "com.example.nearbite_project"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9oX0ps9CrWawBpR7utyJFGd1zod9Eu-Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:673242761940:android:c15e5a8e6189ac0c528941",
+        "android_client_info": {
+          "package_name": "com.fyp.nearbite"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyD9oX0ps9CrWawBpR7utyJFGd1zod9Eu-Q"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
