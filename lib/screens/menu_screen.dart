@@ -444,7 +444,7 @@ class _MenuScreenState extends State<MenuScreen> {
 
   // KEEP CATEGORY SAME
   Widget _buildCategory() {
-    final categories = ["All", "Rice", "Chicken", "Healthy", "Drinks"];
+    final categories = ["All", "Rice", "Healthy", "Drinks"];
 
     return SizedBox(
       height: 50,

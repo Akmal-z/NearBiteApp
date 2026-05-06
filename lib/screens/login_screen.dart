@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+
 import '../providers/app_state.dart';
 
 // 🔥 IMPORT ALL SCREENS
@@ -23,7 +25,10 @@ class _LoginScreenState extends State<LoginScreen> {
   bool isLoading = false;
 
   Future<void> submit() async {
-    final appState = Provider.of<AppState>(context, listen: false);
+    final appState = Provider.of<AppState>(
+      context,
+      listen: false,
+    );
 
     setState(() {
       isLoading = true;
@@ -50,29 +55,79 @@ class _LoginScreenState extends State<LoginScreen> {
       isLoading = false;
     });
 
+    // 🔥 CUSTOM ERROR MESSAGE
     if (result != null) {
-      setState(() {
-        error = result;
-      });
-    } else {
-      // ✅ ROLE-BASED NAVIGATION
-      final role = appState.role;
+      String customError = "Something went wrong";
 
-      Widget nextScreen;
-
-      if (role == 'admin') {
-        nextScreen = const AdminDashboard();
-      } else if (role == 'vendor') {
-        nextScreen = const VendorDashboard();
-      } else {
-        nextScreen = const MenuScreen();
+      if (result.contains('wrong-password') ||
+          result.contains('invalid-credential')) {
+        customError = "Wrong password";
+      } else if (result.contains('user-not-found')) {
+        customError = "User not found";
+      } else if (result.contains('email-already-in-use')) {
+        customError = "Email already registered";
+      } else if (result.contains('weak-password')) {
+        customError = "Password too weak";
+      } else if (result.contains('invalid-email')) {
+        customError = "Invalid email";
       }
 
-      Navigator.pushAndRemoveUntil(
-        context,
-        MaterialPageRoute(builder: (_) => nextScreen),
-        (route) => false,
+      setState(() {
+        error = customError;
+      });
+
+      return;
+    }
+
+    // ✅ ROLE-BASED NAVIGATION
+    final role = appState.role;
+
+    Widget nextScreen;
+
+    if (role == 'admin') {
+      nextScreen = const AdminDashboard();
+    } else if (role == 'vendor') {
+      nextScreen = const VendorDashboard();
+    } else {
+      nextScreen = const MenuScreen();
+    }
+
+    Navigator.pushAndRemoveUntil(
+      context,
+      MaterialPageRoute(builder: (_) => nextScreen),
+      (route) => false,
+    );
+  }
+
+  // 🔥 FORGOT PASSWORD
+  Future<void> resetPassword() async {
+    final email = emailController.text.trim();
+
+    if (email.isEmpty) {
+      setState(() {
+        error = "Enter your email first";
+      });
+      return;
+    }
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email,
       );
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            "Password reset email sent",
+          ),
+        ),
+      );
+    } catch (e) {
+      setState(() {
+        error = "Failed to send reset email";
+      });
     }
   }
 
@@ -104,7 +159,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => nextScreen),
+          MaterialPageRoute(
+            builder: (_) => nextScreen,
+          ),
         );
       });
     }
@@ -116,8 +173,10 @@ class _LoginScreenState extends State<LoginScreen> {
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisAlignment:
+                  MainAxisAlignment.center,
               children: [
+
                 const Text(
                   "NearBite 🥗",
                   style: TextStyle(
@@ -133,53 +192,92 @@ class _LoginScreenState extends State<LoginScreen> {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: Colors.white,
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius:
+                        BorderRadius.circular(15),
                   ),
                   child: Column(
                     children: [
+
+                      // 🔥 EMAIL
                       TextField(
                         controller: emailController,
-                        keyboardType: TextInputType.emailAddress,
-                        decoration: const InputDecoration(
+                        keyboardType:
+                            TextInputType.emailAddress,
+                        decoration:
+                            const InputDecoration(
                           labelText: "Email",
-                          prefixIcon: Icon(Icons.email),
+                          prefixIcon:
+                              Icon(Icons.email),
                         ),
                       ),
 
                       const SizedBox(height: 10),
 
+                      // 🔥 PASSWORD
                       TextField(
-                        controller: passwordController,
+                        controller:
+                            passwordController,
                         obscureText: true,
-                        decoration: const InputDecoration(
+                        decoration:
+                            const InputDecoration(
                           labelText: "Password",
-                          prefixIcon: Icon(Icons.lock),
+                          prefixIcon:
+                              Icon(Icons.lock),
                         ),
                       ),
 
-                      const SizedBox(height: 20),
+                      // 🔥 FORGOT PASSWORD
+                      if (isLogin)
+                        Align(
+                          alignment:
+                              Alignment.centerRight,
+                          child: TextButton(
+                            onPressed: resetPassword,
+                            child: const Text(
+                              "Forgot Password?",
+                            ),
+                          ),
+                        ),
 
+                      const SizedBox(height: 10),
+
+                      // 🔥 LOGIN BUTTON
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton(
-                          onPressed: isLoading ? null : submit,
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.orange,
-                            padding: const EdgeInsets.all(15),
+                          onPressed:
+                              isLoading
+                                  ? null
+                                  : submit,
+                          style:
+                              ElevatedButton.styleFrom(
+                            backgroundColor:
+                                Colors.orange,
+                            padding:
+                                const EdgeInsets.all(
+                              15,
+                            ),
                           ),
                           child: isLoading
                               ? const CircularProgressIndicator(
-                                  color: Colors.white,
+                                  color:
+                                      Colors.white,
                                 )
                               : Text(
-                                  isLogin ? "Login" : "Register",
-                                  style: const TextStyle(fontSize: 16),
+                                  isLogin
+                                      ? "Login"
+                                      : "Register",
+                                  style:
+                                      const TextStyle(
+                                    fontSize: 16,
+                                  ),
                                 ),
                         ),
                       ),
 
                       const SizedBox(height: 10),
 
+                      // 🔥 SWITCH LOGIN/REGISTER
                       TextButton(
                         onPressed: () {
                           setState(() {
@@ -194,12 +292,23 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ),
 
-                      if (error != null && error!.isNotEmpty)
+                      // 🔥 ERROR MESSAGE
+                      if (error != null &&
+                          error!.isNotEmpty)
                         Padding(
-                          padding: const EdgeInsets.only(top: 10),
+                          padding:
+                              const EdgeInsets.only(
+                            top: 10,
+                          ),
                           child: Text(
                             error!,
-                            style: const TextStyle(color: Colors.red),
+                            style: const TextStyle(
+                              color: Colors.red,
+                              fontWeight:
+                                  FontWeight.bold,
+                            ),
+                            textAlign:
+                                TextAlign.center,
                           ),
                         ),
                     ],
