@@ -5,7 +5,7 @@ class ManageVendorsScreen extends StatelessWidget {
   const ManageVendorsScreen({super.key});
 
   // 🔥 DELETE VENDOR
-  void deleteVendor(String id) async {
+  Future<void> deleteVendor(String id) async {
     await FirebaseFirestore.instance
         .collection('vendors')
         .doc(id)
@@ -20,90 +20,232 @@ class ManageVendorsScreen extends StatelessWidget {
         backgroundColor: Colors.green,
       ),
 
-      // 🔥 STREAM FROM FIREBASE
+      // 🔥 LOAD VENDORS FROM FIREBASE
       body: StreamBuilder<QuerySnapshot>(
         stream: FirebaseFirestore.instance
             .collection('vendors')
             .snapshots(),
         builder: (context, snapshot) {
-          // 🔄 Loading
+
+          // 🔄 LOADING
           if (snapshot.connectionState == ConnectionState.waiting) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
           }
 
-          // ❌ Error
+          // ❌ ERROR
           if (snapshot.hasError) {
-            return const Center(child: Text("Error loading vendors"));
+            return Center(
+              child: Text(
+                "Error: ${snapshot.error}",
+                style: const TextStyle(color: Colors.red),
+              ),
+            );
           }
 
-          // 📭 No data
+          // 📭 EMPTY
           if (!snapshot.hasData || snapshot.data!.docs.isEmpty) {
-            return const Center(child: Text("No vendors available"));
+            return const Center(
+              child: Text(
+                "No vendors available",
+                style: TextStyle(fontSize: 16),
+              ),
+            );
           }
 
           final vendors = snapshot.data!.docs;
 
-          // 📋 List
+          // 📋 VENDOR LIST
           return ListView.builder(
             itemCount: vendors.length,
             itemBuilder: (context, index) {
-              final vendor = vendors[index];
+              final vendor =
+                  vendors[index].data() as Map<String, dynamic>;
 
+              final vendorId = vendors[index].id;
+
+              // ✅ SAFE DATA
               final name = vendor['name'] ?? "No Name";
-              final lat = vendor['lat'] ?? 0;
-              final lng = vendor['lng'] ?? 0;
+              final description =
+                  vendor['description'] ?? "No Description";
+              final category = vendor['category'] ?? "No Category";
+
+              // ✅ FIXED FIELD NAMES
+              final latitude = vendor['latitude'] ?? 0.0;
+              final longitude = vendor['longitude'] ?? 0.0;
 
               return Card(
-                margin: const EdgeInsets.all(10),
-                elevation: 3,
-                child: ListTile(
-                  contentPadding: const EdgeInsets.all(12),
+                margin: const EdgeInsets.symmetric(
+                  horizontal: 12,
+                  vertical: 8,
+                ),
+                elevation: 4,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
 
-                  // 📌 Vendor Info
-                  title: Text(
-                    name,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 18,
-                    ),
-                  ),
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
 
-                  subtitle: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                  child: Column(
+                    crossAxisAlignment:
+                        CrossAxisAlignment.start,
                     children: [
-                      const SizedBox(height: 5),
-                      Text("Latitude: $lat"),
-                      Text("Longitude: $lng"),
-                    ],
-                  ),
 
-                  // 🗑 DELETE BUTTON
-                  trailing: IconButton(
-                    icon: const Icon(Icons.delete, color: Colors.red),
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) => AlertDialog(
-                          title: const Text("Delete Vendor"),
-                          content: const Text(
-                              "Are you sure you want to delete this vendor?"),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(context),
-                              child: const Text("Cancel"),
+                      // 🏪 HEADER
+                      Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: Colors.green,
+                            child: const Icon(
+                              Icons.store,
+                              color: Colors.white,
                             ),
-                            TextButton(
-                              onPressed: () {
-                                deleteVendor(vendor.id);
-                                Navigator.pop(context);
-                              },
-                              child: const Text("Delete",
-                                  style: TextStyle(color: Colors.red)),
+                          ),
+
+                          const SizedBox(width: 12),
+
+                          Expanded(
+                            child: Text(
+                              name,
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                              ),
                             ),
-                          ],
+                          ),
+
+                          // 🗑 DELETE BUTTON
+                          IconButton(
+                            icon: const Icon(
+                              Icons.delete,
+                              color: Colors.red,
+                            ),
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (context) =>
+                                    AlertDialog(
+                                  title: const Text(
+                                      "Delete Vendor"),
+                                  content: Text(
+                                    "Are you sure you want to delete $name?",
+                                  ),
+                                  actions: [
+
+                                    // CANCEL
+                                    TextButton(
+                                      onPressed: () {
+                                        Navigator.pop(
+                                            context);
+                                      },
+                                      child:
+                                          const Text("Cancel"),
+                                    ),
+
+                                    // DELETE
+                                    TextButton(
+                                      onPressed: () async {
+                                        await deleteVendor(
+                                            vendorId);
+
+                                        Navigator.pop(
+                                            context);
+
+                                        ScaffoldMessenger.of(
+                                                context)
+                                            .showSnackBar(
+                                          SnackBar(
+                                            content: Text(
+                                              "$name deleted",
+                                            ),
+                                          ),
+                                        );
+                                      },
+                                      child: const Text(
+                                        "Delete",
+                                        style: TextStyle(
+                                          color: Colors.red,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 12),
+
+                      // 📝 DESCRIPTION
+                      Text(
+                        description,
+                        style: const TextStyle(
+                          fontSize: 14,
                         ),
-                      );
-                    },
+                      ),
+
+                      const SizedBox(height: 10),
+
+                      // 🍔 CATEGORY
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.category,
+                            size: 18,
+                            color: Colors.green,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            "Category: $category",
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 8),
+
+                      // 📍 LATITUDE
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.location_on,
+                            size: 18,
+                            color: Colors.red,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              "Latitude: $latitude",
+                            ),
+                          ),
+                        ],
+                      ),
+
+                      const SizedBox(height: 6),
+
+                      // 📍 LONGITUDE
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.map,
+                            size: 18,
+                            color: Colors.blue,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              "Longitude: $longitude",
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
               );
