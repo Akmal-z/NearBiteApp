@@ -2,6 +2,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:geocoding/geocoding.dart';
 
 import '../providers/app_state.dart';
 import '../models/food.dart';
@@ -20,7 +22,72 @@ class MenuScreen extends StatefulWidget {
 }
 
 class _MenuScreenState extends State<MenuScreen> {
+
   String selectedCategory = "All";
+
+  // ✅ SEARCH TEXT
+  String searchText = "";
+
+  // ✅ REAL LOCATION
+  String currentPlace = "Loading location...";
+
+  @override
+  void initState() {
+    super.initState();
+
+    getCurrentLocation();
+  }
+
+  // ✅ GET REAL USER LOCATION
+  Future<void> getCurrentLocation() async {
+
+    try {
+
+      LocationPermission permission =
+          await Geolocator.requestPermission();
+
+      if (permission ==
+              LocationPermission.denied ||
+          permission ==
+              LocationPermission.deniedForever) {
+
+        setState(() {
+          currentPlace = "Location denied";
+        });
+
+        return;
+      }
+
+      Position position =
+          await Geolocator.getCurrentPosition(
+        desiredAccuracy:
+            LocationAccuracy.high,
+      );
+
+      List<Placemark> placemarks =
+          await placemarkFromCoordinates(
+        position.latitude,
+        position.longitude,
+      );
+
+      Placemark place = placemarks.first;
+
+      setState(() {
+
+        currentPlace =
+            place.locality ??
+            place.subAdministrativeArea ??
+            place.administrativeArea ??
+            "Unknown Location";
+      });
+
+    } catch (e) {
+
+      setState(() {
+        currentPlace = "Location Error";
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -51,12 +118,44 @@ class _MenuScreenState extends State<MenuScreen> {
 
                   var docs = snapshot.data!.docs;
 
+                  // ✅ CATEGORY FILTER
                   if (selectedCategory != "All") {
                     docs = docs.where((doc) {
                       final data =
                           doc.data() as Map<String, dynamic>;
+
                       return data['category'] == selectedCategory;
                     }).toList();
+                  }
+
+                  // ✅ SEARCH FILTER
+                  if (searchText.isNotEmpty) {
+                    docs = docs.where((doc) {
+                      final data =
+                          doc.data() as Map<String, dynamic>;
+
+                      final foodName =
+                          (data['name'] ?? "")
+                              .toString()
+                              .toLowerCase();
+
+                      return foodName.contains(
+                        searchText.toLowerCase(),
+                      );
+                    }).toList();
+                  }
+
+                  // ✅ FOOD NOT FOUND
+                  if (docs.isEmpty) {
+                    return const Center(
+                      child: Text(
+                        "Food not found",
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    );
                   }
 
                   return ListView.builder(
@@ -233,7 +332,7 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  // 🔥 HEADER (UNCHANGED)
+  // 🔥 HEADER
   Widget _buildHeader(AppState appState) {
     String displayName = appState.username;
 
@@ -290,19 +389,31 @@ class _MenuScreenState extends State<MenuScreen> {
           ),
 
           const SizedBox(height: 8),
-          const Text("📍 Marang",
-              style: TextStyle(color: Colors.white70)),
+
+          // ✅ REAL LOCATION
+          Text(
+            "📍 $currentPlace",
+            style: const TextStyle(
+              color: Colors.white70,
+            ),
+          ),
 
           const SizedBox(height: 12),
 
+          // ✅ SEARCH BAR
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const TextField(
-              decoration: InputDecoration(
+            child: TextField(
+              onChanged: (value) {
+                setState(() {
+                  searchText = value;
+                });
+              },
+              decoration: const InputDecoration(
                 icon: Icon(Icons.search),
                 hintText: "Search food...",
                 border: InputBorder.none,
@@ -314,7 +425,7 @@ class _MenuScreenState extends State<MenuScreen> {
     );
   }
 
-  // 🔥 FIXED DRAWER (THIS IS WHAT YOU WANTED)
+  // 🔥 FIXED DRAWER
   Widget _buildDrawer(AppState appState) {
     return Drawer(
       child: Column(
@@ -330,9 +441,6 @@ class _MenuScreenState extends State<MenuScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
-                // ❌ REMOVE IMAGE
-                // const CircleAvatar(radius: 30),
 
                 GestureDetector(
                   onTap: () => _editName(context, appState),
@@ -357,7 +465,6 @@ class _MenuScreenState extends State<MenuScreen> {
             onTap: () => Navigator.pop(context),
           ),
 
-          // ✅ CART BACK
           ListTile(
             leading: const Icon(Icons.shopping_cart),
             title: const Text("Cart"),
