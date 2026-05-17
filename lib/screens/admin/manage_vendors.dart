@@ -60,20 +60,34 @@ class ManageVendorsScreen extends StatelessWidget {
           return ListView.builder(
             itemCount: vendors.length,
             itemBuilder: (context, index) {
+
               final vendor =
                   vendors[index].data() as Map<String, dynamic>;
 
               final vendorId = vendors[index].id;
 
               // ✅ SAFE DATA
-              final name = vendor['name'] ?? "No Name";
-              final description =
-                  vendor['description'] ?? "No Description";
-              final category = vendor['category'] ?? "No Category";
+              final name =
+                  vendor['name']?.toString() ?? "No Name";
 
-              // ✅ FIXED FIELD NAMES
-              final latitude = vendor['latitude'] ?? 0.0;
-              final longitude = vendor['longitude'] ?? 0.0;
+              final description =
+                  vendor['description']?.toString() ??
+                      "No Description";
+
+              // ✅ FIX CATEGORY ISSUE
+              final category =
+                  vendor['category']?.toString() ??
+                  vendor['vendorCategory']?.toString() ??
+                  vendor['foodCategory']?.toString() ??
+                  vendor['type']?.toString() ??
+                  "No Category";
+
+              // ✅ SAFE LOCATION
+              final latitude =
+                  vendor['latitude'] ?? 0.0;
+
+              final longitude =
+                  vendor['longitude'] ?? 0.0;
 
               return Card(
                 margin: const EdgeInsets.symmetric(
@@ -82,7 +96,8 @@ class ManageVendorsScreen extends StatelessWidget {
                 ),
                 elevation: 4,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius:
+                      BorderRadius.circular(12),
                 ),
 
                 child: Padding(
@@ -96,8 +111,10 @@ class ManageVendorsScreen extends StatelessWidget {
                       // 🏪 HEADER
                       Row(
                         children: [
+
                           CircleAvatar(
-                            backgroundColor: Colors.green,
+                            backgroundColor:
+                                Colors.green,
                             child: const Icon(
                               Icons.store,
                               color: Colors.white,
@@ -109,9 +126,11 @@ class ManageVendorsScreen extends StatelessWidget {
                           Expanded(
                             child: Text(
                               name,
-                              style: const TextStyle(
+                              style:
+                                  const TextStyle(
                                 fontSize: 18,
-                                fontWeight: FontWeight.bold,
+                                fontWeight:
+                                    FontWeight.bold,
                               ),
                             ),
                           ),
@@ -123,15 +142,18 @@ class ManageVendorsScreen extends StatelessWidget {
                               color: Colors.red,
                             ),
                             onPressed: () {
+
                               showDialog(
                                 context: context,
                                 builder: (context) =>
                                     AlertDialog(
                                   title: const Text(
                                       "Delete Vendor"),
+
                                   content: Text(
                                     "Are you sure you want to delete $name?",
                                   ),
+
                                   actions: [
 
                                     // CANCEL
@@ -140,13 +162,17 @@ class ManageVendorsScreen extends StatelessWidget {
                                         Navigator.pop(
                                             context);
                                       },
+
                                       child:
-                                          const Text("Cancel"),
+                                          const Text(
+                                              "Cancel"),
                                     ),
 
                                     // DELETE
                                     TextButton(
-                                      onPressed: () async {
+                                      onPressed:
+                                          () async {
+
                                         await deleteVendor(
                                             vendorId);
 
@@ -157,16 +183,22 @@ class ManageVendorsScreen extends StatelessWidget {
                                                 context)
                                             .showSnackBar(
                                           SnackBar(
-                                            content: Text(
+                                            content:
+                                                Text(
                                               "$name deleted",
                                             ),
                                           ),
                                         );
                                       },
-                                      child: const Text(
+
+                                      child:
+                                          const Text(
                                         "Delete",
-                                        style: TextStyle(
-                                          color: Colors.red,
+                                        style:
+                                            TextStyle(
+                                          color:
+                                              Colors
+                                                  .red,
                                         ),
                                       ),
                                     ),
@@ -193,16 +225,23 @@ class ManageVendorsScreen extends StatelessWidget {
                       // 🍔 CATEGORY
                       Row(
                         children: [
+
                           const Icon(
                             Icons.category,
                             size: 18,
                             color: Colors.green,
                           ),
+
                           const SizedBox(width: 6),
-                          Text(
-                            "Category: $category",
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w500,
+
+                          Expanded(
+                            child: Text(
+                              "Category: $category",
+                              style:
+                                  const TextStyle(
+                                fontWeight:
+                                    FontWeight.w500,
+                              ),
                             ),
                           ),
                         ],
@@ -213,12 +252,15 @@ class ManageVendorsScreen extends StatelessWidget {
                       // 📍 LATITUDE
                       Row(
                         children: [
+
                           const Icon(
                             Icons.location_on,
                             size: 18,
                             color: Colors.red,
                           ),
+
                           const SizedBox(width: 6),
+
                           Expanded(
                             child: Text(
                               "Latitude: $latitude",
@@ -232,12 +274,15 @@ class ManageVendorsScreen extends StatelessWidget {
                       // 📍 LONGITUDE
                       Row(
                         children: [
+
                           const Icon(
                             Icons.map,
                             size: 18,
                             color: Colors.blue,
                           ),
+
                           const SizedBox(width: 6),
+
                           Expanded(
                             child: Text(
                               "Longitude: $longitude",

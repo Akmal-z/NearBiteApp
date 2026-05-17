@@ -14,35 +14,24 @@ class CartScreen extends StatelessWidget {
     BuildContext context,
     Food item,
   ) {
-
     showDialog(
-
       context: context,
-
       builder: (_) => AlertDialog(
-
-        title:
-            const Text("Remove Item"),
+        title: const Text("Remove Item"),
 
         content: const Text(
           "Remove this item from cart?",
         ),
 
         actions: [
-
           TextButton(
+            onPressed: () => Navigator.pop(context),
 
-            onPressed: () =>
-                Navigator.pop(context),
-
-            child:
-                const Text("Cancel"),
+            child: const Text("Cancel"),
           ),
 
           TextButton(
-
             onPressed: () {
-
               Provider.of<AppState>(
                 context,
                 listen: false,
@@ -51,8 +40,7 @@ class CartScreen extends StatelessWidget {
               Navigator.pop(context);
             },
 
-            child:
-                const Text("Remove"),
+            child: const Text("Remove"),
           ),
         ],
       ),
@@ -65,15 +53,10 @@ class CartScreen extends StatelessWidget {
     BuildContext context,
     AppState appState,
   ) async {
-
     try {
-
       // 🔥 EMPTY CART CHECK
       if (appState.cart.isEmpty) {
-
-        ScaffoldMessenger.of(context)
-            .showSnackBar(
-
+        ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
             content: Text(
               "Cart is empty",
@@ -84,46 +67,18 @@ class CartScreen extends StatelessWidget {
         return;
       }
 
-      // 🔥 SAVE ORDER
-      await appState.confirmOrder();
-
-      // 🔥 REFRESH ORDERS
-      await appState.loadOrders();
-
-      // 🔥 SUCCESS MESSAGE
-      if (!context.mounted) return;
-
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-
-        const SnackBar(
-          content: Text(
-            "Payment Successful 🎉",
-          ),
-        ),
-      );
-
       // 🔥 GO TO PAYMENT SCREEN
-      Navigator.pushReplacement(
-
+      Navigator.push(
         context,
-
         MaterialPageRoute(
-
-          builder: (_) =>
-              const PaymentScreen(),
+          builder: (_) => const PaymentScreen(),
         ),
       );
-
     } catch (e) {
-
-      ScaffoldMessenger.of(context)
-          .showSnackBar(
-
+      ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-
           content: Text(
-            "Payment Failed: $e",
+            "Error: $e",
           ),
         ),
       );
@@ -134,46 +89,34 @@ class CartScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-
     final appState =
         Provider.of<AppState>(context);
 
     return Scaffold(
-
       appBar: AppBar(
+        title: const Text("Your Cart 🛒"),
 
-        title:
-            const Text("Your Cart 🛒"),
-
-        backgroundColor:
-            Colors.green,
+        backgroundColor: Colors.green,
       ),
 
       body: appState.cart.isEmpty
 
           // ================= EMPTY =================
           ? const Center(
-
               child: Text(
-
                 "Cart is empty 😢",
 
-                style:
-                    TextStyle(fontSize: 18),
+                style: TextStyle(fontSize: 18),
               ),
             )
 
           // ================= CART =================
           : Column(
-
               children: [
-
                 // ================= ITEMS =================
 
                 Expanded(
-
                   child: ListView.builder(
-
                     padding:
                         const EdgeInsets.all(10),
 
@@ -182,12 +125,10 @@ class CartScreen extends StatelessWidget {
 
                     itemBuilder:
                         (context, index) {
-
                       final item =
                           appState.cart[index];
 
                       return Card(
-
                         elevation: 3,
 
                         margin:
@@ -197,7 +138,6 @@ class CartScreen extends StatelessWidget {
 
                         shape:
                             RoundedRectangleBorder(
-
                           borderRadius:
                               BorderRadius.circular(
                             12,
@@ -205,18 +145,14 @@ class CartScreen extends StatelessWidget {
                         ),
 
                         child: Padding(
-
                           padding:
                               const EdgeInsets.all(
                             12,
                           ),
 
                           child: Row(
-
                             children: [
-
                               const Icon(
-
                                 Icons.fastfood,
 
                                 color:
@@ -232,22 +168,17 @@ class CartScreen extends StatelessWidget {
                               // ================= NAME =================
 
                               Expanded(
-
                                 child: Column(
-
                                   crossAxisAlignment:
                                       CrossAxisAlignment
                                           .start,
 
                                   children: [
-
                                     Text(
-
                                       item.name,
 
                                       style:
                                           const TextStyle(
-
                                         fontWeight:
                                             FontWeight
                                                 .bold,
@@ -261,12 +192,10 @@ class CartScreen extends StatelessWidget {
                                     ),
 
                                     Text(
-
                                       "RM ${item.price.toStringAsFixed(2)}",
 
                                       style:
                                           const TextStyle(
-
                                         color:
                                             Colors.grey,
                                       ),
@@ -278,14 +207,10 @@ class CartScreen extends StatelessWidget {
                               // ================= QUANTITY =================
 
                               Row(
-
                                 children: [
-
                                   IconButton(
-
                                     icon:
                                         const Icon(
-
                                       Icons
                                           .remove_circle,
 
@@ -294,7 +219,6 @@ class CartScreen extends StatelessWidget {
                                     ),
 
                                     onPressed: () {
-
                                       appState
                                           .decreaseQuantity(
                                         item,
@@ -303,13 +227,11 @@ class CartScreen extends StatelessWidget {
                                   ),
 
                                   Text(
-
                                     item.quantity
                                         .toString(),
 
                                     style:
                                         const TextStyle(
-
                                       fontSize: 16,
 
                                       fontWeight:
@@ -319,10 +241,8 @@ class CartScreen extends StatelessWidget {
                                   ),
 
                                   IconButton(
-
                                     icon:
                                         const Icon(
-
                                       Icons
                                           .add_circle,
 
@@ -331,7 +251,6 @@ class CartScreen extends StatelessWidget {
                                     ),
 
                                     onPressed: () {
-
                                       appState
                                           .increaseQuantity(
                                         item,
@@ -348,16 +267,12 @@ class CartScreen extends StatelessWidget {
                               // ================= TOTAL =================
 
                               Column(
-
                                 children: [
-
                                   Text(
-
                                     "RM ${(item.price * item.quantity).toStringAsFixed(2)}",
 
                                     style:
                                         const TextStyle(
-
                                       fontWeight:
                                           FontWeight
                                               .bold,
@@ -365,10 +280,8 @@ class CartScreen extends StatelessWidget {
                                   ),
 
                                   IconButton(
-
                                     icon:
                                         const Icon(
-
                                       Icons.delete,
 
                                       color:
@@ -376,7 +289,6 @@ class CartScreen extends StatelessWidget {
                                     ),
 
                                     onPressed: () {
-
                                       _confirmRemove(
                                         context,
                                         item,
@@ -396,19 +308,15 @@ class CartScreen extends StatelessWidget {
                 // ================= BOTTOM =================
 
                 Container(
-
                   padding:
                       const EdgeInsets.all(16),
 
                   decoration:
                       const BoxDecoration(
-
                     color: Colors.white,
 
                     boxShadow: [
-
                       BoxShadow(
-
                         blurRadius: 10,
 
                         color:
@@ -418,25 +326,19 @@ class CartScreen extends StatelessWidget {
                   ),
 
                   child: Column(
-
                     children: [
-
                       // ================= TOTAL =================
 
                       Row(
-
                         mainAxisAlignment:
                             MainAxisAlignment
                                 .spaceBetween,
 
                         children: [
-
                           const Text(
-
                             "Total",
 
                             style: TextStyle(
-
                               fontSize: 18,
 
                               fontWeight:
@@ -446,12 +348,10 @@ class CartScreen extends StatelessWidget {
                           ),
 
                           Text(
-
                             "RM ${appState.total.toStringAsFixed(2)}",
 
                             style:
                                 const TextStyle(
-
                               fontSize: 18,
 
                               fontWeight:
@@ -472,15 +372,12 @@ class CartScreen extends StatelessWidget {
                       // ================= PAYMENT BUTTON =================
 
                       SizedBox(
-
                         width:
                             double.infinity,
 
                         child:
                             ElevatedButton(
-
                           onPressed: () {
-
                             processPayment(
                               context,
                               appState,
@@ -490,7 +387,6 @@ class CartScreen extends StatelessWidget {
                           style:
                               ElevatedButton
                                   .styleFrom(
-
                             backgroundColor:
                                 Colors.green,
 
@@ -502,7 +398,6 @@ class CartScreen extends StatelessWidget {
                           ),
 
                           child: const Text(
-
                             "Proceed to Payment 💳",
 
                             style:

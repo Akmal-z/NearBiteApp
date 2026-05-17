@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
-import 'order_screen.dart';
 import 'payment_success.dart';
 
 class PaymentScreen extends StatefulWidget {
@@ -14,34 +13,147 @@ class PaymentScreen extends StatefulWidget {
 class _PaymentScreenState extends State<PaymentScreen> {
   String selectedMethod = "Cash on Delivery";
 
-  void processPayment(BuildContext context) async {
+  bool isLoading = false;
+
+  // ==========================================
+  // 🔥 PAYMENT PROCESS
+  // ==========================================
+  Future<void> processPayment(BuildContext context) async {
     final appState = Provider.of<AppState>(context, listen: false);
 
-    // 🔄 Show loading
-    showDialog(
-      context: context,
-      barrierDismissible: false,
-      builder: (_) => const Center(child: CircularProgressIndicator()),
-    );
+    setState(() {
+      isLoading = true;
+    });
 
-    await Future.delayed(const Duration(seconds: 2));
+    bool paymentSuccess = false;
 
-    Navigator.pop(context); // close loading
+    try {
+      // ==========================================
+      // 💳 STRIPE PAYMENT
+      // ==========================================
+      if (selectedMethod == "Card (Stripe)") {
+        paymentSuccess = await makeStripePayment();
+      }
 
-    // ✅ Confirm order
-    appState.confirmOrder();
+      // ==========================================
+      // 🏦 FPX PAYMENT
+      // ==========================================
+      else if (selectedMethod == "FPX Online Banking") {
+        paymentSuccess = await makeFPXPayment();
+      }
 
-    // ✅ Go to SUCCESS screen (NEW FLOW)
-    Navigator.pushReplacement(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const PaymentSuccessScreen(),
-      ),
-    );
+      // ==========================================
+      // 💚 TOUCH N GO PAYMENT
+      // ==========================================
+      else if (selectedMethod == "Touch 'n Go eWallet") {
+        paymentSuccess = await makeTngPayment();
+      }
+
+      // ==========================================
+      // 🚚 CASH ON DELIVERY
+      // ==========================================
+      else if (selectedMethod == "Cash on Delivery") {
+        paymentSuccess = await placeCashOnDeliveryOrder();
+      }
+
+      // ==========================================
+      // ✅ PAYMENT SUCCESS
+      // ==========================================
+      if (paymentSuccess && mounted) {
+        // Confirm order
+        appState.confirmOrder();
+
+        // Go success screen
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(
+            builder: (_) => const PaymentSuccessScreen(),
+          ),
+        );
+      }
+
+      // ==========================================
+      // ❌ PAYMENT FAILED
+      // ==========================================
+      else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text("Payment Failed"),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
+      }
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("Error: $e"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+
+    if (mounted) {
+      setState(() {
+        isLoading = false;
+      });
+    }
   }
 
+  // ==========================================
+  // 💳 STRIPE
+  // ==========================================
+  Future<bool> makeStripePayment() async {
+    await Future.delayed(const Duration(seconds: 2));
+
+    // TODO:
+    // Add real Stripe payment here
+
+    return true;
+  }
+
+  // ==========================================
+  // 🏦 FPX
+  // ==========================================
+  Future<bool> makeFPXPayment() async {
+    await Future.delayed(const Duration(seconds: 2));
+
+    // TODO:
+    // Add FPX logic here
+
+    return true;
+  }
+
+  // ==========================================
+  // 💚 TOUCH N GO
+  // ==========================================
+  Future<bool> makeTngPayment() async {
+    await Future.delayed(const Duration(seconds: 2));
+
+    // TODO:
+    // Add TNG logic here
+
+    return true;
+  }
+
+  // ==========================================
+  // 🚚 CASH ON DELIVERY
+  // ==========================================
+  Future<bool> placeCashOnDeliveryOrder() async {
+    await Future.delayed(const Duration(seconds: 1));
+
+    // TODO:
+    // Save order to Firebase here
+
+    return true;
+  }
+
+  // ==========================================
+  // 🔥 PAYMENT OPTION WIDGET
+  // ==========================================
   Widget buildPaymentOption(String title) {
-    return RadioListTile(
+    return RadioListTile<String>(
       title: Text(title),
       value: title,
       groupValue: selectedMethod,
@@ -53,6 +165,9 @@ class _PaymentScreenState extends State<PaymentScreen> {
     );
   }
 
+  // ==========================================
+  // 🔥 UI
+  // ==========================================
   @override
   Widget build(BuildContext context) {
     final appState = Provider.of<AppState>(context);
@@ -68,12 +183,15 @@ class _PaymentScreenState extends State<PaymentScreen> {
           children: [
             const Text(
               "Select Payment Method",
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+              style: TextStyle(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
             ),
 
             const SizedBox(height: 10),
 
-            // 💳 Payment Options
+            // 💳 PAYMENT OPTIONS
             buildPaymentOption("Card (Stripe)"),
             buildPaymentOption("FPX Online Banking"),
             buildPaymentOption("Touch 'n Go eWallet"),
@@ -81,7 +199,7 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
             const SizedBox(height: 20),
 
-            // 💰 Total
+            // 💰 TOTAL
             Text(
               "Total: RM ${appState.total.toStringAsFixed(2)}",
               style: const TextStyle(
@@ -92,16 +210,22 @@ class _PaymentScreenState extends State<PaymentScreen> {
 
             const Spacer(),
 
-            // 🔥 Pay Button
+            // 🔥 PAY BUTTON
             SizedBox(
               width: double.infinity,
               child: ElevatedButton(
-                onPressed: () => processPayment(context),
+                onPressed: isLoading
+                    ? null
+                    : () => processPayment(context),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: Colors.green,
                   padding: const EdgeInsets.all(15),
                 ),
-                child: Text("Pay with $selectedMethod"),
+                child: isLoading
+                    ? const CircularProgressIndicator(
+                        color: Colors.white,
+                      )
+                    : Text("Pay with $selectedMethod"),
               ),
             ),
           ],
